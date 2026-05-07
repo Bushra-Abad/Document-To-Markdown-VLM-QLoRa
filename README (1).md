@@ -798,18 +798,14 @@ Word Document (gen5_outputs.docx):
 
 | Name | Roll Number | Role |
 |------|------------|------|
-| [Name 1] | 22F-XXXX | Lead Developer |
-| [Name 2] | 22F-YYYY | Research & Documentation |
+| Bushra Abad | 22F-3863 | member |
+| tayyaba Imtiyaz | 22F-YYYY | member|
 
-### Supervisor
-**Dr. Muhammad Usama**
+
 
 ### Acknowledgments
 - National University of Computer and Emerging Sciences
-- Hugging Face (Transformers, PEFT, Datasets)
-- Kaggle (Nougat Dataset, GPU Resources)
 
----
 
 ## 📚 References
 
@@ -841,7 +837,6 @@ Word Document (gen5_outputs.docx):
 
 - [LLaVA](https://github.com/haotian-liu/LLaVA) - Vision Language Model
 - [LLM-QLoRA](https://github.com/artidoro/qlora) - Reference implementation
-- [Document Understanding Benchmark](https://huggingface.co/datasets/ryancai/docvqa)
 
 ---
 
@@ -883,10 +878,7 @@ Potential improvements for future iterations:
 
 Share your results and connect with us!
 
-- **GitHub**: [Your Repository]
-- **LinkedIn**: [Your Profile]
-- **Twitter/X**: [@YourHandle]
-- **Email**: [contact@email.com]
+- **Email**: bushraabad2@gmail.com
 
 ---
 
