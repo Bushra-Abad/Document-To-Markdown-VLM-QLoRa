@@ -1,0 +1,36 @@
+# requirements.txt
+# Assignment 5 — Generative AI (AI4009) | NUCES Spring 2026
+# Tested on Google Colab T4 GPU (CUDA 13.0, Python 3.10)
+# Install with: pip install -r requirements.txt
+
+# ── Core ML stack ─────────────────────────────────────────────────────────────
+torch>=2.0.0
+torchvision>=0.15.0
+
+# ── HuggingFace ecosystem ─────────────────────────────────────────────────────
+transformers==4.45.0
+datasets>=2.18.0
+accelerate>=0.27.0
+huggingface_hub>=0.22.0
+
+# ── QLoRA / PEFT ─────────────────────────────────────────────────────────────
+peft==0.12.0
+bitsandbytes>=0.46.1        # >=0.46.1 required for CUDA 13 (Colab May 2026)
+trl>=0.8.6
+
+# ── Qwen2-VL vision utilities ─────────────────────────────────────────────────
+qwen-vl-utils>=0.0.8
+
+# ── Data / image handling ─────────────────────────────────────────────────────
+Pillow>=10.0.0
+numpy>=1.24.0
+kagglehub>=0.2.0            # for downloading Nougat dataset from Kaggle
+
+# ── Evaluation ────────────────────────────────────────────────────────────────
+rouge-score>=0.1.2
+
+# ── App deployment ────────────────────────────────────────────────────────────
+gradio>=4.20.0
+
+# ── Visualization ─────────────────────────────────────────────────────────────
+matplotlib>=3.7.0

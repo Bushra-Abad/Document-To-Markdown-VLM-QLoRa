@@ -1,0 +1,221 @@
+{
+  "project": {
+    "name": "Document-to-Markdown VLM Fine-Tuning",
+    "course": "Generative AI — AI4009",
+    "assignment": "Assignment No. 5",
+    "university": "National University of Computer and Emerging Sciences (NUCES)",
+    "semester": "Spring 2026",
+    "platform": "Google Colab (Tesla T4 GPU, 15 GB VRAM)"
+  },
+
+  "base_model": {
+    "name": "Qwen2-VL-2B-Instruct",
+    "huggingface_id": "Qwen/Qwen2-VL-2B-Instruct",
+    "total_parameters": "2,000,000,000",
+    "architecture_type": "Multimodal Causal LM (VLM)",
+    "components": {
+      "vision_encoder": {
+        "type": "Qwen2-VL Vision Transformer (ViT)",
+        "input_resolution": "Dynamic (256px–512px via patch merging)",
+        "patch_size": 28,
+        "output": "Visual token embeddings"
+      },
+      "language_model": {
+        "type": "Qwen2 Causal LM (Transformer Decoder)",
+        "layers": 28,
+        "hidden_size": 1536,
+        "attention_heads": 12,
+        "kv_heads": 2,
+        "ffn_size": 8960,
+        "vocab_size": 151936,
+        "context_length": 32768
+      },
+      "vision_language_merger": {
+        "type": "MLP projection",
+        "description": "Projects vision encoder outputs into LM embedding space"
+      }
+    },
+    "model_files": {
+      "weights": [
+        "model-00001-of-00002.safetensors",
+        "model-00002-of-00002.safetensors"
+      ],
+      "config": [
+        "config.json",
+        "generation_config.json",
+        "model.safetensors.index.json"
+      ],
+      "tokenizer": [
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "vocab.json",
+        "merges.txt",
+        "special_tokens_map.json"
+      ],
+      "processor": [
+        "preprocessor_config.json",
+        "chat_template.json"
+      ]
+    }
+  },
+
+  "quantization": {
+    "method": "QLoRA (4-bit NF4 via BitsAndBytes)",
+    "load_in_4bit": true,
+    "quant_type": "nf4",
+    "double_quant": true,
+    "compute_dtype": "float16",
+    "memory_reduction": "~75% vs full float32",
+    "effective_model_size_on_gpu": "~1.5 GB"
+  },
+
+  "lora_config": {
+    "method": "LoRA (Low-Rank Adaptation)",
+    "rank_r": 16,
+    "lora_alpha": 32,
+    "scaling_factor": 2.0,
+    "lora_dropout": 0.05,
+    "bias": "none",
+    "task_type": "CAUSAL_LM",
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "trainable_parameters": "~40M (approx 2% of total)",
+    "frozen_parameters": "~1.96B (base model stays frozen)"
+  },
+
+  "dataset": {
+    "name": "Nougat Training Dataset",
+    "source_kaggle": "zphilip/nougat-training-dataset-example",
+    "source_hf": "jxu124/nougat",
+    "data_file": "0508.jsonl",
+    "sample_structure": {
+      "image": "Path to document page image (scientific paper scan)",
+      "markdown": "Ground-truth Markdown string",
+      "meta": "Metadata (removed during processing)"
+    },
+    "subset_used": 500,
+    "split": {
+      "train": 400,
+      "train_ratio": 0.80,
+      "validation": 100,
+      "validation_ratio": 0.20,
+      "shuffle_seed": 42
+    }
+  },
+
+  "data_format": {
+    "type": "ChatML",
+    "structure": [
+      {
+        "role": "system",
+        "content": "You are an expert document parser..."
+      },
+      {
+        "role": "user",
+        "content": [
+          {"type": "image", "description": "Resized 512x512 PIL Image"},
+          {"type": "text",  "description": "Instruction prompt"}
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": "Ground-truth Markdown string"
+      }
+    ],
+    "tokenization": {
+      "processor": "AutoProcessor (Qwen2-VL)",
+      "max_length": 512,
+      "padding": "max_length",
+      "truncation": true,
+      "image_resize": "512x512 (LANCZOS)"
+    }
+  },
+
+  "training_config": {
+    "trainer": "HuggingFace Trainer",
+    "epochs": 3,
+    "per_device_train_batch_size": 1,
+    "per_device_eval_batch_size": 1,
+    "gradient_accumulation_steps": 8,
+    "effective_batch_size": 8,
+    "learning_rate": "1e-4",
+    "lr_scheduler": "cosine",
+    "warmup_ratio": 0.05,
+    "optimizer": "paged_adamw_8bit",
+    "mixed_precision": "fp16",
+    "gradient_checkpointing": true,
+    "eval_strategy": "epoch",
+    "save_strategy": "epoch",
+    "load_best_model_at_end": true,
+    "metric_for_best_model": "eval_loss"
+  },
+
+  "inference": {
+    "method": "Greedy decoding",
+    "do_sample": false,
+    "max_new_tokens": 512,
+    "prompt_styles": {
+      "standard": "Convert document image to structured Markdown",
+      "detailed": "Extract ALL content with headings/tables/equations",
+      "minimal": "Convert this document image to Markdown"
+    }
+  },
+
+  "evaluation": {
+    "metrics": ["ROUGE-1", "ROUGE-L"],
+    "test_splits": [
+      "train_seen (3 samples)",
+      "validation (3 samples)",
+      "unseen (3 samples)"
+    ]
+  },
+
+  "bonus_experiments": {
+    "bonus_1_epoch_comparison": {
+      "description": "Train with 2 epochs vs 5 epochs, compare validation loss curves",
+      "metric": "Validation Loss per epoch"
+    },
+    "bonus_2_prompt_styles": {
+      "description": "Compare standard / detailed / minimal prompts on same image",
+      "metric": "ROUGE-1 and ROUGE-L F-measure"
+    },
+    "bonus_3_zeroshot_vs_finetuned": {
+      "description": "Disable LoRA adapters for zero-shot, re-enable for fine-tuned, compare",
+      "metric": "ROUGE-1 improvement percentage"
+    }
+  },
+
+  "output_files": {
+    "model_adapter": "qwen2vl_finetuned/adapter_model.safetensors",
+    "adapter_config": "qwen2vl_finetuned/adapter_config.json",
+    "processor_config": "qwen2vl_finetuned/preprocessor_config.json",
+    "plots": [
+      "dataset_samples.png",
+      "dataset_split.png",
+      "training_curves.png",
+      "rouge_comparison.png",
+      "bonus_epoch_comparison.png",
+      "bonus_prompt_styles.png",
+      "bonus_zeroshot_vs_finetuned.png"
+    ]
+  },
+
+  "app": {
+    "framework": "Gradio",
+    "entry_point": "app.py",
+    "launch_mode": "share=True (public gradio.live URL for Colab)",
+    "features": [
+      "Image upload",
+      "Prompt style selector (standard / detailed / minimal)",
+      "Raw Markdown output",
+      "Rendered Markdown preview"
+    ]
+  }
+}
